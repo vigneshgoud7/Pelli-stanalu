@@ -1,0 +1,11 @@
+family,size,elders,wheelchairs,sit_with,keep_apart
+Aarav Gupta,5,0,0,Vivaan Kumar,Kabir Tiwari
+Vivaan Kumar,5,2,1,,Rohan Kapoor
+Aditya Joshi,1,0,0,Arjun Bansal,Ishaan Pillai
+Arjun Bansal,4,2,0,,Krishna Singh
+Sai Dubey,3,1,0,Reyansh Patel,
+Reyansh Patel,4,0,0,,
+Krishna Singh,3,0,0,Ishaan Pillai,Arjun Bansal
+Ishaan Pillai,4,1,0,,Aditya Joshi
+Rohan Kapoor,3,0,0,Kabir Tiwari,Vivaan Kumar
+Kabir Tiwari,1,0,0,,Aarav Gupta
