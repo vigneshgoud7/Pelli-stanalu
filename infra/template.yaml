@@ -1,0 +1,333 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Shaadi Seating Solver
+
+Globals:
+  Function:
+    Timeout: 15
+    MemorySize: 256
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref SeatingTable
+
+Resources:
+  SeatingTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+
+  # A container image, because OR-Tools is too large for a zip.
+  SolverFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      # 3008 MB is this account's maximum and gives 2 vCPUs.
+      MemorySize: 3008
+      # Time limits nest: solve 10 s, Lambda 60 s, workflow 90 s, and the API
+      # reports a run as failed after 120 s.
+      Timeout: 60
+      Environment:
+        Variables:
+          SOLVE_SECONDS: "10"
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SeatingTable
+    Metadata:
+      DockerContext: ../backend
+      Dockerfile: solver_lambda/Dockerfile
+      DockerTag: solver
+
+  SolveStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Definition:
+        Comment: Work out a seating plan and save it
+        StartAt: ChooseSolver
+        TimeoutSeconds: 90
+        States:
+          ChooseSolver:
+            Type: Choice
+            Choices:
+              - Variable: "$.plannerJobId"
+                IsPresent: true
+                Next: GuestPlanner
+            Default: Solve
+          GuestPlanner:
+            Type: Task
+            Resource: !GetAtt SolverFunction.Arn
+            Parameters:
+              plannerTask: StudioJob
+              jobId.$: "$.plannerJobId"
+            Catch:
+              - ErrorEquals: ["States.ALL"]
+                ResultPath: null
+                Next: MarkGuestPlannerFailed
+            End: true
+          MarkGuestPlannerFailed:
+            Type: Task
+            Resource: !GetAtt SolverFunction.Arn
+            Parameters:
+              plannerTask: FailStudioJob
+              jobId.$: "$.plannerJobId"
+            End: true
+          Solve:
+            Type: Task
+            Resource: !GetAtt SolverFunction.Arn
+            # Only for calls Lambda refused or dropped, never for a failed solve.
+            Retry:
+              - ErrorEquals:
+                  - Lambda.TooManyRequestsException
+                  - Lambda.ServiceException
+                  - Lambda.SdkClientException
+                IntervalSeconds: 2
+                BackoffRate: 2
+                MaxAttempts: 3
+            Catch:
+              - ErrorEquals: ["States.ALL"]
+                ResultPath: "$.failure"
+                Next: MarkFailed
+            End: true
+          # Record the failure on the run item, so polling clients stop waiting.
+          MarkFailed:
+            Type: Task
+            Resource: arn:aws:states:::dynamodb:updateItem
+            Parameters:
+              TableName: !Ref SeatingTable
+              Key:
+                PK:
+                  S.$: "States.Format('EVENT#{}', $.event_id)"
+                SK:
+                  S.$: "States.Format('RUN#{}', $.run_id)"
+              UpdateExpression: "SET #s = :s, #e = :e"
+              ExpressionAttributeNames:
+                "#s": status
+                "#e": error
+              ExpressionAttributeValues:
+                ":s":
+                  S: failed
+                ":e":
+                  S: "Something went wrong while working out the plan. Please try again."
+            End: true
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref SolverFunction
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SeatingTable
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - "*"
+        AllowMethods:
+          - GET
+          - POST
+          - PUT
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+      # Solving costs the most, so it gets a much lower limit than other calls.
+      RouteSettings:
+        "POST /events/{id}/solve":
+          ThrottlingBurstLimit: 3
+          ThrottlingRateLimit: 1
+        "POST /solve":
+          ThrottlingBurstLimit: 2
+          ThrottlingRateLimit: 1
+        "POST /solve-workflow":
+          ThrottlingBurstLimit: 2
+          ThrottlingRateLimit: 1
+        "POST /chaos":
+          ThrottlingBurstLimit: 2
+          ThrottlingRateLimit: 1
+        "POST /studio":
+          ThrottlingBurstLimit: 6
+          ThrottlingRateLimit: 4
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: ../backend/api/
+      Handler: app.handler
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref SolveStateMachine
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SeatingTable
+        - StepFunctionsExecutionPolicy:
+            StateMachineName: !GetAtt SolveStateMachine.Name
+        - Statement:
+            Effect: Allow
+            Action:
+              - states:ListExecutions
+            Resource: !Ref SolveStateMachine
+      Events:
+        CreateEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /events
+            Method: POST
+        SaveEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /events/{id}
+            Method: PUT
+        GetEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /events/{id}
+            Method: GET
+        PostSolve:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /events/{id}/solve
+            Method: POST
+        GetRun:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /events/{id}/runs/{run}
+            Method: GET
+        PostPublish:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /events/{id}/publish
+            Method: POST
+
+  GuestPlannerWorkflowLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/vendedlogs/states/${AWS::StackName}-guest-planner"
+      RetentionInDays: 14
+
+  GuestPlannerWorkflow:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: EXPRESS
+      DefinitionUri: guest-planner-workflow.asl.json
+      DefinitionSubstitutions:
+        SolverArn: !GetAtt SolverFunction.Arn
+      Logging:
+        Destinations:
+          - CloudWatchLogsLogGroup:
+              LogGroupArn: !GetAtt GuestPlannerWorkflowLogs.Arn
+        IncludeExecutionData: false
+        Level: ALL
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref SolverFunction
+        - Statement:
+            Effect: Allow
+            Action:
+              - logs:CreateLogDelivery
+              - logs:GetLogDelivery
+              - logs:UpdateLogDelivery
+              - logs:DeleteLogDelivery
+              - logs:ListLogDeliveries
+              - logs:PutResourcePolicy
+              - logs:DescribeResourcePolicies
+              - logs:DescribeLogGroups
+            Resource: "*"
+
+  GuestPlannerApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: ../backend/
+      Handler: planner.http_api.handler
+      Timeout: 29
+      Environment:
+        Variables:
+          SOLVER_FUNCTION: !Ref SolverFunction
+          STATE_MACHINE_ARN: !Ref SolveStateMachine
+          PLANNER_WORKFLOW_ARN: !Ref GuestPlannerWorkflow
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SeatingTable
+        - LambdaInvokePolicy:
+            FunctionName: !Ref SolverFunction
+        - StepFunctionsExecutionPolicy:
+            StateMachineName: !GetAtt SolveStateMachine.Name
+        - Statement:
+            Effect: Allow
+            Action: states:ListExecutions
+            Resource: !Ref SolveStateMachine
+        - Statement:
+            Effect: Allow
+            Action: states:StartSyncExecution
+            Resource: !Ref GuestPlannerWorkflow
+      Events:
+        DemoWedding:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /demo-wedding
+            Method: GET
+        SolveGuests:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /solve
+            Method: POST
+        RunWorkflow:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /solve-workflow
+            Method: POST
+        SimulateDisruption:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /chaos
+            Method: POST
+        GuestPlanHistory:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /plans/{weddingId}
+            Method: GET
+        Studio:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /studio
+            Method: POST
+
+Outputs:
+  ApiUrl:
+    Description: Base URL for the HTTP API
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  TableName:
+    Description: DynamoDB table name
+    Value: !Ref SeatingTable
+  StateMachineArn:
+    Description: Step Functions state machine ARN
+    Value: !Ref SolveStateMachine
+  GuestPlannerWorkflowArn:
+    Description: Express Step Functions workflow for synchronous guest solves
+    Value: !Ref GuestPlannerWorkflow

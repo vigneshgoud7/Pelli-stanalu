@@ -1,0 +1,39 @@
+{
+  "Comment": "Validate, optimize, verify, and save a guest seating plan.",
+  "StartAt": "ValidateInput",
+  "TimeoutSeconds": 25,
+  "States": {
+    "ValidateInput": {
+      "Type": "Task",
+      "Resource": "${SolverArn}",
+      "Parameters": {"plannerTask": "ValidateInput", "jobId.$": "$.jobId"},
+      "Next": "Optimize"
+    },
+    "Optimize": {
+      "Type": "Task",
+      "Resource": "${SolverArn}",
+      "Parameters": {"plannerTask": "Optimize", "jobId.$": "$.jobId"},
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "Next": "ValidatePlan"
+    },
+    "ValidatePlan": {
+      "Type": "Task",
+      "Resource": "${SolverArn}",
+      "Parameters": {"plannerTask": "ValidatePlan", "jobId.$": "$.jobId"},
+      "Next": "SavePlan"
+    },
+    "SavePlan": {
+      "Type": "Task",
+      "Resource": "${SolverArn}",
+      "Parameters": {"plannerTask": "SavePlan", "jobId.$": "$.jobId"},
+      "End": true
+    }
+  }
+}
