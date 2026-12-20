@@ -1,0 +1,6 @@
+api/*
+!api/__init__.py
+!api/cache.py
+api_tests
+**/tests
+**/__pycache__
