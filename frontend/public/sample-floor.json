@@ -1,0 +1,322 @@
+{
+  "tables": [
+    {
+      "id": "T1",
+      "row": 1,
+      "col": 1,
+      "seats": 10,
+      "wheelchair_spots": 2
+    },
+    {
+      "id": "T2",
+      "row": 1,
+      "col": 2,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T3",
+      "row": 1,
+      "col": 3,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T4",
+      "row": 1,
+      "col": 4,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T5",
+      "row": 1,
+      "col": 5,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T6",
+      "row": 1,
+      "col": 6,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T7",
+      "row": 1,
+      "col": 7,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T8",
+      "row": 2,
+      "col": 1,
+      "seats": 10,
+      "wheelchair_spots": 2
+    },
+    {
+      "id": "T9",
+      "row": 2,
+      "col": 2,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T10",
+      "row": 2,
+      "col": 3,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T11",
+      "row": 2,
+      "col": 4,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T12",
+      "row": 2,
+      "col": 5,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T13",
+      "row": 2,
+      "col": 6,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T14",
+      "row": 2,
+      "col": 7,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T15",
+      "row": 3,
+      "col": 1,
+      "seats": 10,
+      "wheelchair_spots": 2
+    },
+    {
+      "id": "T16",
+      "row": 3,
+      "col": 2,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T17",
+      "row": 3,
+      "col": 3,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T18",
+      "row": 3,
+      "col": 4,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T19",
+      "row": 3,
+      "col": 5,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T20",
+      "row": 3,
+      "col": 6,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T21",
+      "row": 3,
+      "col": 7,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T22",
+      "row": 4,
+      "col": 1,
+      "seats": 10,
+      "wheelchair_spots": 2
+    },
+    {
+      "id": "T23",
+      "row": 4,
+      "col": 2,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T24",
+      "row": 4,
+      "col": 3,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T25",
+      "row": 4,
+      "col": 4,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T26",
+      "row": 4,
+      "col": 5,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T27",
+      "row": 4,
+      "col": 6,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T28",
+      "row": 4,
+      "col": 7,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T29",
+      "row": 5,
+      "col": 1,
+      "seats": 10,
+      "wheelchair_spots": 2
+    },
+    {
+      "id": "T30",
+      "row": 5,
+      "col": 2,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T31",
+      "row": 5,
+      "col": 3,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T32",
+      "row": 5,
+      "col": 4,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T33",
+      "row": 5,
+      "col": 5,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T34",
+      "row": 5,
+      "col": 6,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T35",
+      "row": 5,
+      "col": 7,
+      "seats": 10,
+      "wheelchair_spots": 0
+    },
+    {
+      "id": "T36",
+      "row": 6,
+      "col": 1,
+      "seats": 10,
+      "wheelchair_spots": 2
+    },
+    {
+      "id": "T37",
+      "row": 6,
+      "col": 2,
+      "seats": 10,
+      "wheelchair_spots": 2
+    },
+    {
+      "id": "T38",
+      "row": 6,
+      "col": 3,
+      "seats": 10,
+      "wheelchair_spots": 2
+    },
+    {
+      "id": "T39",
+      "row": 6,
+      "col": 4,
+      "seats": 10,
+      "wheelchair_spots": 2
+    },
+    {
+      "id": "T40",
+      "row": 6,
+      "col": 5,
+      "seats": 10,
+      "wheelchair_spots": 2
+    },
+    {
+      "id": "T41",
+      "row": 6,
+      "col": 6,
+      "seats": 10,
+      "wheelchair_spots": 2
+    },
+    {
+      "id": "T42",
+      "row": 6,
+      "col": 7,
+      "seats": 10,
+      "wheelchair_spots": 2
+    }
+  ],
+  "doors": [
+    {
+      "row": 7,
+      "col": 4
+    },
+    {
+      "row": 3,
+      "col": 8
+    }
+  ],
+  "heaters": [
+    {
+      "row": 2,
+      "col": 0
+    },
+    {
+      "row": 5,
+      "col": 0
+    },
+    {
+      "row": 0,
+      "col": 3
+    }
+  ]
+}

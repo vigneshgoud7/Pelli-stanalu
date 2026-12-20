@@ -1,0 +1,134 @@
+.feature-overlay.rsg-overlay {
+  padding: 12px;
+  background: rgba(10, 54, 34, .55);
+}
+.rsg-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--ink);
+  background: radial-gradient(ellipse at 50% 48%, #f2ead4 0%, #fbf9f4 65%);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 18px 50px rgba(10, 54, 34, .25);
+}
+.rsg-screen:fullscreen { border-radius: 0; }
+.rsg-toran { position: absolute; inset: 0 0 auto; pointer-events: none; }
+.rsg-header {
+  position: absolute;
+  top: 56px;
+  left: 28px;
+  right: 24px;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  pointer-events: none;
+}
+.rsg-header h2 {
+  margin: 0;
+  color: var(--maroon);
+  font: 400 clamp(2rem, 4vw, 3.2rem)/1.05 var(--font-display);
+}
+.rsg-header p { margin: 3px 0; color: var(--ink-soft); }
+.rsg-header .rsg-kicker {
+  color: var(--gold-deep);
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.rsg-tools, .rsg-segment, .rsg-zoom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+.rsg-tools button, .rsg-zoom button, .rsg-segment {
+  color: var(--maroon);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.rsg-tools button, .rsg-zoom button { min-height: 36px; padding: 5px 12px; }
+.rsg-tools button:hover, .rsg-zoom button:hover { background: var(--haldi-soft); }
+.rsg-segment { gap: 2px; padding: 2px; }
+.rsg-segment button { border: 0; background: transparent; min-height: 30px; }
+.rsg-segment button[aria-pressed="true"] { background: var(--maroon); color: var(--card); }
+.rsg-canvas {
+  position: absolute;
+  top: 170px;
+  left: 0;
+  width: 100%;
+  height: calc(100% - 232px);
+  touch-action: none;
+  cursor: grab;
+}
+.rsg-canvas:active { cursor: grabbing; }
+.rsg-point { cursor: pointer; }
+.rsg-point:focus { outline: none; }
+.rsg-point:focus-visible circle, .rsg-point:hover circle { stroke: var(--maroon); stroke-width: 1.5; }
+.rsg-label, .rsg-couple, .rsg-sub {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 14px;
+  fill: var(--ink);
+  stroke: var(--haldi);
+  stroke-width: 3px;
+  paint-order: stroke;
+  pointer-events: none;
+}
+.rsg-couple { font: 400 20px var(--font-display); fill: var(--maroon); }
+.rsg-sub { fill: var(--gold-deep); font-size: 13px; }
+.rsg-footer {
+  position: absolute;
+  bottom: 12px;
+  left: 20px;
+  right: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-soft);
+  font-size: .9rem;
+  pointer-events: none;
+}
+.rsg-legend { display: flex; flex-wrap: wrap; gap: 12px; }
+.rsg-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.rsg-legend i { width: 20px; height: 3px; border-radius: 3px; }
+.rsg-feud { background: var(--moved); }
+.rsg-friend { background: #23785c; }
+.rsg-family { background: #87928d; }
+.rsg-zoom { padding: 3px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.rsg-zoom button { border: 0; min-height: 30px; }
+.rsg-zoom span { min-width: 42px; text-align: center; }
+.rsg-settings, .rsg-inspector, .rsg-notice {
+  position: absolute;
+  z-index: 3;
+  right: 24px;
+  padding: 14px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(10, 54, 34, .15);
+}
+.rsg-settings, .rsg-inspector { display: grid; gap: 8px; max-width: min(320px, 90%); }
+.rsg-settings { top: 130px; }
+.rsg-settings label:first-child { display: grid; gap: 4px; }
+.rsg-inspector, .rsg-notice { bottom: 66px; }
+.rsg-inspector p { margin: 0; }
+.rsg-clear { justify-self: end; }
+@media (max-width: 700px) {
+  .feature-overlay.rsg-overlay { padding: 4px; }
+  .rsg-header { top: 52px; left: 14px; right: 14px; flex-wrap: wrap; gap: 6px; }
+  .rsg-tools { flex-wrap: wrap; }
+  .rsg-tools button { padding: 4px 9px; }
+  .rsg-canvas { top: 185px; height: calc(100% - 260px); }
+  .rsg-footer { left: 10px; right: 10px; bottom: 8px; flex-wrap: wrap; }
+  .rsg-hint { display: none; }
+  .rsg-settings, .rsg-inspector { right: 10px; }
+  .rsg-settings { top: 175px; }
+}
