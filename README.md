@@ -1,126 +1,73 @@
-# Shaadi Seating Solver
+# Pelli Stanalu
 
-**Seat 400 wedding guests in seconds, and when plans change late, move as few people as possible.**
+Pelli Stanalu helps wedding planners and families seat hundreds of guests and adapt when plans change at the last minute. It accounts for table capacity, wheelchair access, warm seats for elders, and relatives who need to sit apart. When a new family RSVPs or a table becomes unavailable, it uses the published seating plan to minimize how many guests have to move.
 
-Built for **AWS Winter Hacks** (WeMakeDevs) on AWS Lambda, Step Functions, DynamoDB, API Gateway and Amplify.
+Built for **AWS Winter Hacks** with React, Python, Google OR-Tools, and AWS.
 
- (try "Use a sample wedding", then "Seat everyone") · **Video:** _link added at submission_
->
-> On the live site, the sample wedding (405 guests, 120 families, 42 tables) is fully seated in 12 to 15 s.
-> When a family of 6 confirms late and no table has room, the re-plan moves **4 to 9 guests**, found optimal in
-> 3 to 7 s (11 of 11 live runs, [EXP-8](docs/experiments.md)).
+[Open the hosted seating demo](https://staging.d2vt4gzv3fa3li.amplifyapp.com/)
 
-## The problem
-Someone in the family always ends up seating the whole wedding: 400 guests, a hall in December with draughty doors, elders who must sit near the heaters, wheelchair users, and two uncles who must never share a table. They finish the chart, and then six more guests confirm the day before. Redoing it by hand means moving half the hall.
+## Try the planner
 
-## What it does
-- **Seats everyone.** It loads guests from a CSV (or a sample wedding) and assigns each family to a table.
-- **Respects the hard rules.** It never goes over a table's seats or wheelchair spots, never puts feuding families together, and keeps pinned families where they were pinned.
-- **Keeps elders warm.** Tables are rated warm, OK or draughty from where the doors and heaters are, and elders are steered away from the draught.
-- **Re-plans with minimal disruption.** After a late RSVP, a cancellation or a head-count change, it re-solves starting from the published plan and charges a penalty for every guest moved. Only a few families change tables, and they are highlighted.
-- **Explains itself.** Click a table for "Why is this family here?" and "Why not table 3?", answered from the same rules the solver uses.
-- **Lets the planner steer.** Pin a family to a table, search for a family, and use a slider to trade comfort against moving fewer people. Works on a phone screen.
-- **Is honest about trade-offs.** Compromises (an elder at a draughty table, a "sit together" wish not met) are always listed. Anyone who cannot be seated appears in an "unseated" list with the reason, such as "not enough seats left" or "not enough wheelchair-accessible seats left". The UI says "best plan found" unless the solver proved the plan optimal.
+1. Load the sample wedding or upload a guest CSV.
+2. Review the hall layout and generate a seating plan. The floor plan shows table assignments and seating compromises.
+3. Open **Drama Graph** to inspect friendships and conflicts. The **Peace Score** summarizes the plan's trade-offs.
+4. Publish the current plan as a baseline. In **Chaos Lab**, try adding late guests, closing a table, or simulating a heater failure.
+5. Review who moved and who kept their seat before publishing the revised plan.
 
-## How it works on AWS
+The hosted demo uses the family-seating workflow. Open **Late change → What-if simulator** after publishing a baseline. In one live staging test, the guest count grew from **405 to 411** and **three existing guests moved**.
+
+## How the solver works
+
+Google OR-Tools CP-SAT searches for a plan within the available table and accessibility capacity. It considers family groups, friendships, conflicts, and warmth. For late changes, it uses the earlier assignments as a baseline and applies a penalty for moving guests. The planner shows compromises so the organizer can review the result.
+
+## How we used AWS
+
+| Tool or service | Role |
+| --- | --- |
+| **AWS Amplify Hosting** | Serves the React frontend. |
+| **Amazon API Gateway** | Exposes the HTTP endpoints for planning and re-planning. |
+| **AWS Lambda and Amazon ECR** | Runs the Python API and OR-Tools solver in a container image stored in ECR. |
+| **AWS Step Functions** | Orchestrates solver jobs. The planner can poll for the results of background runs. |
+| **Amazon DynamoDB** | Stores versioned seating plans and planner state. |
+| **AWS SAM CLI and Boto3** | Define and deploy the serverless stack, and connect the Python application to AWS services. |
+
+See the [SAM template](infra/template.yaml) and [API contract](contract/CONTRACT.md).
+
+## Run locally
+
+From the repository root, start the local Python API in PowerShell.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r solver/requirements.txt
+.\.venv\Scripts\python.exe -m backend.dev_server --port 3001
 ```
-React app on Amplify Hosting
-  -> API Gateway HTTP API (throttled, no login)
-       -> Lambda "api": check input, save the event, start a solve, report status, publish
-            -> Step Functions "solve-plan"
-                 Solve (OR-Tools container Lambda: solve, diff against the published plan, save)
-                 on any failure -> MarkFailed (writes "failed" straight to DynamoDB)
-            -> DynamoDB: events, guest lists, floor plans, every plan version
+
+In another terminal, start the React app.
+
+```powershell
+Set-Location frontend
+npm ci
+$env:VITE_API_URL = 'http://127.0.0.1:3001'
+npm run dev
 ```
 
-| Service | Role |
-|---|---|
-| **Amplify Hosting** | Serves the React front end at a public URL |
-| **API Gateway** | Public HTTP API, throttled (10 requests/s; solves 1/s, burst 3) so strangers cannot run up costs. The api Lambda also refuses a fourth solve while three are running |
-| **Lambda** | The `api` function, plus the solver packaged as a container image (OR-Tools is too large for a zip) |
-| **Step Functions** | Runs each solve asynchronously, because a solve can outlast API Gateway's ~30 s request limit. Retries, a 90 s timeout and a catch-all `MarkFailed` step mean the app never waits on a run that died |
-| **DynamoDB** | Stores events, guest lists, floor plans and every plan version |
-| **AWS SAM** | All infrastructure is defined as code in one template |
+Open the URL printed by Vite. The local API holds plan versions in memory for the duration of the server process.
 
-Region: `ap-southeast-2` (Sydney).
-
-## The solver
-No machine learning and no LLM: seating is a hard-constraint problem, so the planner uses Google's **OR-Tools CP-SAT** constraint solver.
-
-- It assigns **families, not individual guests** (about 120 units instead of 400), which keeps the model small and fast. Families too big for one table are split.
-- **Hard rules:** each family sits at one table or is marked unseated; seat and wheelchair capacity; keep-apart pairs never share a table; pinned families stay put.
-- **Penalties:**
-
-  | Penalty | Weight |
-  |---|---|
-  | Guest left unseated | 100000 per person |
-  | Elder at a draughty table | 1000 per elder |
-  | Feuding families at neighbouring tables | 300 per pair |
-  | Elder at an OK (not warm) table | 100 per elder |
-  | Guest moved from the published plan | 100 per person (the slider changes this) |
-  | "Sit together" pair split | 50 |
-
-- **Warmth** is a grid-distance rule: a table is draughty with a door within 2 cells and no heater within 2, warm with a heater within 2 and no door within 2, and OK otherwise.
-- Each solve is **capped at 10 seconds**, using 8 search threads on Lambda's 2 vCPUs.
-- **Re-plans start from a good plan.** Plain code first keeps everyone at their published table and seats the change where the fewest guests move, following chains of moves when spare seats are scattered ([`repair.py`](backend/seating/repair.py)). CP-SAT starts from that plan and can only improve on it. Before this, 4 of 10 live re-plans ran out of time with 11 to 18 guests moved; now 11 of 11 finish optimal with 4 to 9 ([EXP-8](docs/experiments.md)).
-- **Explanations** ("Why is this family here?", "Why not table 3?") are plain code in the browser that applies the solver's rules and lists the ones a table would break.
-
-## Guest list format
-A CSV with one row per family:
+For the guest CSV upload, use one row per guest.
 
 ```csv
-family,size,elders,wheelchairs,sit_with,keep_apart
-Sharma,6,2,1,Verma,Kapoor
-Verma,4,1,0,Sharma,
-Kapoor,5,0,0,,Sharma
+name,family,accessible,coldSensitive
+Asha Rao,Rao,false,true
+Dev Shah,Shah,true,false
 ```
 
-`sit_with` and `keep_apart` hold family names separated by `;`. All names in this repo are invented.
+## Project structure
 
-## Guest Studio
-
-Open **Guest Studio** to work with individual guests, inspect and edit relationships in the **Drama Graph**, and see how seating changes affect the **Peace Score**. **Winter Comfort** shows table warmth and accessibility, with doors and heaters editable in the venue planner. **Chaos Lab** simulates an early baraat, heater outage, extra arrivals, or a table closure and shows who moves.
-
-Studio also includes guest and rule CSV tools, manual moves with rule checks, four solver profiles, browser drafts, published plans and version history, and QR seat links. Choose **Open in Guest Studio** from Family Seating to start from a copy of a winter wedding. The copy carries over the current assignments, accessibility, doors and heaters, pins, and family relationships supported by the guest solver.
-
-The guest solver runs through the [guest planner API](contract/CONTRACT.md) on the same AWS stack as Family Seating. See [frontend setup](frontend/README.md) for local use.
-
-## Run the tests locally
-Needs Python 3.10 or later. The API tests use [moto](https://github.com/getmoto/moto) to fake DynamoDB and Step Functions, so no AWS account is needed.
-
-```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install ortools pytest boto3 "moto[dynamodb,stepfunctions]"
-python -m pytest backend -q
-```
-
-Before your first commit, turn on the secret scanner. It runs [gitleaks](https://github.com/gitleaks/gitleaks) on every commit and blocks anything that looks like a key:
-
-```bash
-pip install pre-commit
-pre-commit install
-```
-
-Sample guest lists from 10 to 120 families are in [`test-data/`](test-data/); [`tools/gen_test_csvs.py`](tools/gen_test_csvs.py) generates more.
-
-To run the whole demo story against a deployed API (sample wedding, solve, publish, late family, re-plan), using only the Python standard library:
-
-```bash
-python tools/demo.py <ApiUrl>
-```
-
-## Repository layout
-| Path | Contents |
-|---|---|
-| `backend/seating/` | CP-SAT solver: warmth rating, family splitting, cost matrix, re-plan starting plan, solve, and tests |
-| `backend/api/` | API Lambda (routes, input checks) |
-| `backend/solver_lambda/` | Solver Lambda: handler and Dockerfile for the container image |
-| `backend/api_tests/` | API and solver Lambda tests against moto |
-| `infra/` | AWS SAM template for the whole backend |
-| `frontend/` | Vite + React + TypeScript web app (plain CSS, no UI library) |
-| `test-data/` | Synthetic guest lists, including edge cases |
-| `tools/` | Demo script (`demo.py`), live smoke test, test-data and sample-hall generators |
-| `docs/` | Build plan, design decisions, experiments, risks, submission notes, [writeup](docs/writeup.md), flowcharts |
-| `AGENTS.md` | Spec, data contract and design decisions for contributors and coding agents |
-
-
+| Workstream | Folders |
+| --- | --- |
+| Guest experience and floor plan | `frontend/` |
+| Seating optimization and tests | `solver/` |
+| AWS backend and deployment | `backend/`, `infra/` |
+| Relationship visualization, demo data, and documentation | `frontend/src/drama/`, `data/`, `docs/` |
+| Shared data formats and examples | `contract/` |
