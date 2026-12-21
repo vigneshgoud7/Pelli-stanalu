@@ -1,11 +1,9 @@
-# Shaadi Seating Solver
+# Pelli Stanalu
 
 **Seat 400 wedding guests in seconds, and when plans change late, move as few people as possible.**
 
 Built for **AWS Winter Hacks** (WeMakeDevs) on AWS Lambda, Step Functions, DynamoDB, API Gateway and Amplify.
 
-> **Live demo:** [staging.d1em80jptfmq7z.amplifyapp.com](https://staging.d1em80jptfmq7z.amplifyapp.com) (try "Use a sample wedding", then "Seat everyone") · **Video:** _link added at submission_
->
 > On the live site, the sample wedding (405 guests, 120 families, 42 tables) is fully seated in 12 to 15 s.
 > When a family of 6 confirms late and no table has room, the re-plan moves **4 to 9 guests**, found optimal in
 > 3 to 7 s (11 of 11 live runs, [EXP-8](docs/experiments.md)).
